@@ -3,6 +3,7 @@
 namespace Drupal\advancedqueue_runner;
 
 use Drupal\Core\Database\Connection;
+use Drupal\advancedqueue\Job;
 
 /**
  * Decides which queues the runner processes on each tick.
@@ -51,17 +52,16 @@ class RunnerCommands {
    */
   public function getCommands($queues, $drush_path, $root_path, $base_url, $limit_jobs_number, $limit_jobs_set_all_queues): array {
     $commands = [];
-    $connection = $this->connection;
     if ($limit_jobs_set_all_queues == 1) {
       // Query the running jobs.
-      $runningJob = $connection->query("SELECT count(job_id) FROM advancedqueue where state = 'Processing'")->fetchCol()[0];
+      $runningJob = $this->countJobs(Job::STATE_PROCESSING);
 
       if ($runningJob < $limit_jobs_number) {
         foreach ($queues as $queue) {
           $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
 
           // Run the queued jobs.
-          $jobs = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'queued'")->fetchCol()[0];
+          $jobs = $this->countJobs(Job::STATE_QUEUED, $queue);
 
           // Based on the settings in Config form, to run another drush command
           // to trigger the runner.
@@ -76,10 +76,10 @@ class RunnerCommands {
         $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
 
         // Run the queued jobs.
-        $jobs = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'queued'")->fetchCol()[0];
+        $jobs = $this->countJobs(Job::STATE_QUEUED, $queue);
 
         // Query the running jobs.
-        $runningJob = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'Processing'")->fetchCol()[0];
+        $runningJob = $this->countJobs(Job::STATE_PROCESSING, $queue);
 
         // Based on the settings in Config form, to run another drush command
         // to trigger the runner.
@@ -89,6 +89,26 @@ class RunnerCommands {
       }
     }
     return $commands;
+  }
+
+  /**
+   * Counts the jobs in a state.
+   *
+   * @param string $state
+   *   The job state, one of the Job::STATE_* constants.
+   * @param string|null $queue
+   *   The queue ID, or NULL for all queues.
+   *
+   * @return int
+   *   The number of jobs.
+   */
+  protected function countJobs(string $state, ?string $queue = NULL): int {
+    $query = $this->connection->select('advancedqueue', 'a')
+      ->condition('a.state', $state);
+    if ($queue !== NULL) {
+      $query->condition('a.queue_id', $queue);
+    }
+    return (int) $query->countQuery()->execute()->fetchField();
   }
 
 }
