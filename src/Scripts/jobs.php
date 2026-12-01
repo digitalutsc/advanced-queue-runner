@@ -13,6 +13,7 @@ use Drupal\Core\Routing\RouteObjectInterface;
 use Symfony\Component\Routing\Route;
 use Drupal\Core\DrupalKernel;
 use Drupal\Core\Site\Settings;
+use Drupal\advancedqueue_runner\RunnerCommands;
 
 $autoloader = require $_SERVER['PWD'] . '/../vendor/autoload.php';
 
@@ -92,44 +93,12 @@ $loop->addPeriodicTimer($interval, function () use ($queues, $mode, $base_url, $
 
     // Connect to Drupal database
     $connection = $kernel->getContainer()->get('database');
-    
-    if ($limit_jobs_set_all_queues == 1) { 
-      // query the running jobs
-      $runningJob = $connection->query("SELECT count(job_id) FROM advancedqueue where state = 'Processing'")->fetchCol()[0];
 
-      if ($runningJob < $limit_jobs_number) {
-        foreach ($queues as $queue) {
-          // @codingStandardsIgnoreLine
-          $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
-          
-          // run the queued jobs
-          $jobs = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'queued'")->fetchCol()[0];
-  
-          // Based on the settings in Config form, to run another drush command to trigger the runner.
-          if ($jobs > 0) {
-            drush_advancedqueue($command);
-          }
-        }
-      }
+    // Based on the settings in Config form, to run another drush command to trigger the runner.
+    $runner_commands = new RunnerCommands($connection);
+    foreach ($runner_commands->getCommands($queues, $drush_path, $root_path, $base_url, $limit_jobs_number, $limit_jobs_set_all_queues) as $command) {
+      drush_advancedqueue($command);
     }
-    else {
-      foreach ($queues as $queue) {
-        // @codingStandardsIgnoreLine
-        $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
-        
-        // run the queued jobs
-        $jobs = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'queued'")->fetchCol()[0];
-  
-        // query the running jobs
-        $runningJob = $connection->query("SELECT count(job_id) FROM advancedqueue where queue_id = '$queue' and state = 'Processing'")->fetchCol()[0];
-
-        // Based on the settings in Config form, to run another drush command to trigger the runner.
-        if ($jobs > 0 && $runningJob < $limit_jobs_number) {
-          drush_advancedqueue($command);
-        }
-      }
-    }
-    
   }
   catch (\Exception $e) {
     \Drupal::logger("advancedqueue_runner")->error($e->getMessage());
