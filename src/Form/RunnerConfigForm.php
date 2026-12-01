@@ -250,7 +250,7 @@ class RunnerConfigForm extends ConfigFormBase {
       // Save the config.
       $configFactory->save();
 
-      $process = new Runner('php ' . __DIR__ . '/../Scripts/jobs.php');
+      $process = $this->startRunner();
       $my_pid = $process->getPid();
       $status = $process->status();
 
@@ -268,6 +268,16 @@ class RunnerConfigForm extends ConfigFormBase {
 
     // Save the config.
     $configFactory->save();
+  }
+
+  /**
+   * Starts the runner script in the background.
+   *
+   * @return \Drupal\advancedqueue_runner\Classes\Runner
+   *   The started runner process.
+   */
+  protected function startRunner() {
+    return new Runner('php ' . __DIR__ . '/../Scripts/jobs.php');
   }
 
 }
