@@ -4,6 +4,7 @@ namespace Drupal\advancedqueue_runner\Form;
 
 use Drupal\advancedqueue_runner\Classes\Runner;
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -88,7 +89,7 @@ class RunnerConfigForm extends ConfigFormBase {
     $queue_str = '';
     if ($config->get('queues') !== NULL) {
       foreach ($config->get('queues') as $queue) {
-        $queue_str .= "$queue<br />";
+        $queue_str .= Html::escape($queue) . "<br />";
       }
       $queue_str .= '';
     }
@@ -123,9 +124,9 @@ class RunnerConfigForm extends ConfigFormBase {
               $config->get('interval') . " second(s)",
               $config->get('limit-jobs-running') . ($config->get("enforce-limit-jobs-all-queues") == 1 ? " for the whole system." : " for each queue."),
               new FormattableMarkup("<ul>
-                <li>Drush path: <code>" . $config->get('drush_path') . "</code></li>
-                <li>Site path: <code>" . $config->get('root_path') . "</code></li>
-                <li>HOME: <code>" . getenv("HOME") . "</code></li>
+                <li>Drush path: <code>" . Html::escape((string) $config->get('drush_path')) . "</code></li>
+                <li>Site path: <code>" . Html::escape((string) $config->get('root_path')) . "</code></li>
+                <li>HOME: <code>" . Html::escape((string) getenv("HOME")) . "</code></li>
               </ul>", []),
               new FormattableMarkup(date("F j, Y, g:i a", $config->get('started_at')) . (($config->get("auto-restart-in-cron") == 1) ? "<br />(Re-run automatically when cron runs, if interupted)" : ""), []),
               $this->t('<p>Active</p>'),
