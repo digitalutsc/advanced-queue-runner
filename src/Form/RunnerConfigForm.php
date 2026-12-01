@@ -264,7 +264,10 @@ class RunnerConfigForm extends ConfigFormBase {
       // Stop runner.
       $runner = new Runner();
       $runner->setPid($runnerID);
-      $runner->stop();
+      if ($runner->stop()) {
+        // Forget the stopped runner, so that cron does not restart it.
+        $configFactory->set('runner-pid', NULL);
+      }
     }
 
     // Save the config.
