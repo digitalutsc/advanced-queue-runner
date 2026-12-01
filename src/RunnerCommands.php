@@ -58,7 +58,7 @@ class RunnerCommands {
 
       if ($runningJob < $limit_jobs_number) {
         foreach ($queues as $queue) {
-          $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
+          $command = static::buildCommand($drush_path, $root_path, $base_url, $queue);
 
           // Run the queued jobs.
           $jobs = $this->countJobs(Job::STATE_QUEUED, $queue);
@@ -73,7 +73,7 @@ class RunnerCommands {
     }
     else {
       foreach ($queues as $queue) {
-        $command = sprintf($drush_path . ' --root=' . $root_path . ' --uri=' . $base_url . ' advancedqueue:queue:process ' . $queue);
+        $command = static::buildCommand($drush_path, $root_path, $base_url, $queue);
 
         // Run the queued jobs.
         $jobs = $this->countJobs(Job::STATE_QUEUED, $queue);
@@ -89,6 +89,28 @@ class RunnerCommands {
       }
     }
     return $commands;
+  }
+
+  /**
+   * Builds the Drush command that processes a queue.
+   *
+   * @param string $drush_path
+   *   The path of the Drush executable.
+   * @param string $root_path
+   *   The Drupal root.
+   * @param string $base_url
+   *   The site URI.
+   * @param string $queue
+   *   The queue ID.
+   *
+   * @return string
+   *   The shell command, each value quoted as one argument.
+   */
+  public static function buildCommand($drush_path, $root_path, $base_url, $queue): string {
+    return escapeshellarg((string) $drush_path)
+      . ' --root=' . escapeshellarg((string) $root_path)
+      . ' --uri=' . escapeshellarg((string) $base_url)
+      . ' advancedqueue:queue:process ' . escapeshellarg((string) $queue);
   }
 
   /**
