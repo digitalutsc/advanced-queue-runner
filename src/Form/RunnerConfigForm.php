@@ -231,11 +231,12 @@ class RunnerConfigForm extends ConfigFormBase {
       $configFactory->set('root_path', $form_state->getValues()['root-path']);
     }
 
-    if (!empty($form_state->getValues()['auto-restart-in-cron'])) {
+    // The checkboxes are only on the start form; an unchecked box is 0.
+    if (isset($form_state->getValues()['auto-restart-in-cron'])) {
       $configFactory->set('auto-restart-in-cron', $form_state->getValues()['auto-restart-in-cron']);
     }
 
-    if (!empty($form_state->getValues()['enforce-limit-jobs-all-queues'])) {
+    if (isset($form_state->getValues()['enforce-limit-jobs-all-queues'])) {
       $configFactory->set('enforce-limit-jobs-all-queues', $form_state->getValues()['enforce-limit-jobs-all-queues']);
     }
 
