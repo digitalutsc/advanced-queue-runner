@@ -42,7 +42,7 @@ class RunnerCommands {
    * @param string $base_url
    *   The site URI.
    * @param int $limit_jobs_number
-   *   The number of jobs allowed to run at a time.
+   *   The number of jobs allowed to run at a time, -1 for no limit.
    * @param int $limit_jobs_set_all_queues
    *   Set to 1 to apply the limit to all queues together, else to each
    *   queue.
@@ -52,11 +52,13 @@ class RunnerCommands {
    */
   public function getCommands($queues, $drush_path, $root_path, $base_url, $limit_jobs_number, $limit_jobs_set_all_queues): array {
     $commands = [];
+    // The settings form says: "Enter -1 for no limit".
+    $no_limit = $limit_jobs_number < 0;
     if ($limit_jobs_set_all_queues == 1) {
       // Query the running jobs.
       $runningJob = $this->countJobs(Job::STATE_PROCESSING);
 
-      if ($runningJob < $limit_jobs_number) {
+      if ($no_limit || $runningJob < $limit_jobs_number) {
         foreach ($queues as $queue) {
           $command = static::buildCommand($drush_path, $root_path, $base_url, $queue);
 
@@ -83,7 +85,7 @@ class RunnerCommands {
 
         // Based on the settings in Config form, to run another drush command
         // to trigger the runner.
-        if ($jobs > 0 && $runningJob < $limit_jobs_number) {
+        if ($jobs > 0 && ($no_limit || $runningJob < $limit_jobs_number)) {
           $commands[] = $command;
         }
       }
