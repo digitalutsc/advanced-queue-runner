@@ -27,12 +27,6 @@ class LoadTest extends BrowserTestBase {
   protected static $modules = ['advancedqueue_runner'];
 
   /**
-   * {@inheritdoc}
-   */
-  // phpcs:ignore -- Do not disable strict config schema checking in tests.
-  protected $strictConfigSchema = FALSE;
-
-  /**
    * A user with permissions required to access the configuration form.
    *
    * @var \Drupal\user\UserInterface

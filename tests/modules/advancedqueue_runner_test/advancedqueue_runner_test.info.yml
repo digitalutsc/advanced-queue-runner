@@ -1,0 +1,6 @@
+name: 'Advanced Queue Runner test'
+type: module
+description: 'Starts a stand-in process instead of the runner script, for tests.'
+package: Testing
+dependencies:
+  - advancedqueue_runner:advancedqueue_runner

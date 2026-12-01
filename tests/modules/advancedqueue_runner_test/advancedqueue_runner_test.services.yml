@@ -1,0 +1,5 @@
+services:
+  advancedqueue_runner_test.route_subscriber:
+    class: Drupal\advancedqueue_runner_test\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }
