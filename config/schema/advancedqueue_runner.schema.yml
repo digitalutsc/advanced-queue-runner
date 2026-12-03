@@ -17,6 +17,7 @@ advancedqueue_runner.settings:
     queues:
       type: sequence
       label: 'Queues'
+      nullable: true
       sequence:
         type: string
         label: 'Queue'
@@ -32,3 +33,12 @@ advancedqueue_runner.settings:
     enforce-limit-jobs-all-queues:
       type: integer
       label: 'Enforce the above limit of jobs running at a time for all of existing Advanced Queues.'
+    runner-pid:
+      type: integer
+      label: 'Process ID of the running runner'
+    advancedqueue_runner:
+      type: string
+      label: 'Unused'
+    mode:
+      type: string
+      label: 'Mode (no longer used)'

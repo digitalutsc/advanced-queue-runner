@@ -4,6 +4,7 @@ namespace Drupal\advancedqueue_runner\Form;
 
 use Drupal\advancedqueue_runner\Classes\Runner;
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -88,7 +89,7 @@ class RunnerConfigForm extends ConfigFormBase {
     $queue_str = '';
     if ($config->get('queues') !== NULL) {
       foreach ($config->get('queues') as $queue) {
-        $queue_str .= "$queue<br />";
+        $queue_str .= Html::escape($queue) . "<br />";
       }
       $queue_str .= '';
     }
@@ -123,9 +124,9 @@ class RunnerConfigForm extends ConfigFormBase {
               $config->get('interval') . " second(s)",
               $config->get('limit-jobs-running') . ($config->get("enforce-limit-jobs-all-queues") == 1 ? " for the whole system." : " for each queue."),
               new FormattableMarkup("<ul>
-                <li>Drush path: <code>" . $config->get('drush_path') . "</code></li>
-                <li>Site path: <code>" . $config->get('root_path') . "</code></li>
-                <li>HOME: <code>" . getenv("HOME") . "</code></li>
+                <li>Drush path: <code>" . Html::escape((string) $config->get('drush_path')) . "</code></li>
+                <li>Site path: <code>" . Html::escape((string) $config->get('root_path')) . "</code></li>
+                <li>HOME: <code>" . Html::escape((string) getenv("HOME")) . "</code></li>
               </ul>", []),
               new FormattableMarkup(date("F j, Y, g:i a", $config->get('started_at')) . (($config->get("auto-restart-in-cron") == 1) ? "<br />(Re-run automatically when cron runs, if interupted)" : ""), []),
               $this->t('<p>Active</p>'),
@@ -231,11 +232,12 @@ class RunnerConfigForm extends ConfigFormBase {
       $configFactory->set('root_path', $form_state->getValues()['root-path']);
     }
 
-    if (!empty($form_state->getValues()['auto-restart-in-cron'])) {
+    // The checkboxes are only on the start form; an unchecked box is 0.
+    if (isset($form_state->getValues()['auto-restart-in-cron'])) {
       $configFactory->set('auto-restart-in-cron', $form_state->getValues()['auto-restart-in-cron']);
     }
 
-    if (!empty($form_state->getValues()['enforce-limit-jobs-all-queues'])) {
+    if (isset($form_state->getValues()['enforce-limit-jobs-all-queues'])) {
       $configFactory->set('enforce-limit-jobs-all-queues', $form_state->getValues()['enforce-limit-jobs-all-queues']);
     }
 
@@ -250,7 +252,7 @@ class RunnerConfigForm extends ConfigFormBase {
       // Save the config.
       $configFactory->save();
 
-      $process = new Runner('php ' . __DIR__ . '/../Scripts/jobs.php');
+      $process = $this->startRunner();
       $my_pid = $process->getPid();
       $status = $process->status();
 
@@ -263,11 +265,24 @@ class RunnerConfigForm extends ConfigFormBase {
       // Stop runner.
       $runner = new Runner();
       $runner->setPid($runnerID);
-      $runner->stop();
+      if ($runner->stop()) {
+        // Forget the stopped runner, so that cron does not restart it.
+        $configFactory->set('runner-pid', NULL);
+      }
     }
 
     // Save the config.
     $configFactory->save();
+  }
+
+  /**
+   * Starts the runner script in the background.
+   *
+   * @return \Drupal\advancedqueue_runner\Classes\Runner
+   *   The started runner process.
+   */
+  protected function startRunner() {
+    return new Runner('php ' . __DIR__ . '/../Scripts/jobs.php');
   }
 
 }
